@@ -27,6 +27,19 @@ test("welcome footer has a default message and accepts admin customization", () 
   assert.equal(customConfig.welcomePage.footerText, "Custom footer");
 });
 
+test("about and contact pages have defaults and preserve partial admin edits", () => {
+  const config = withConfigDefaults({
+    aboutPage: { description: "Our story" },
+    contactPage: { email: "hello@example.org" },
+  });
+
+  assert.equal(config.aboutPage.title, "About the Nuer SDA Hymnal");
+  assert.equal(config.aboutPage.description, "Our story");
+  assert.equal(config.contactPage.title, "Contact us");
+  assert.equal(config.contactPage.email, "hello@example.org");
+  assert.equal(config.contactPage.phone, "");
+});
+
 test("public interface translations default to empty and preserve saved labels", () => {
   const defaultConfig = withConfigDefaults();
   const translatedConfig = withConfigDefaults({ publicText: { "nav.home": "Thɛɛŋ" } });

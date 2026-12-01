@@ -34,6 +34,18 @@ export const defaultAppConfig = {
     backgroundImageUrl: "",
     logoImageUrl: "",
   },
+  aboutPage: {
+    title: "About the Nuer SDA Hymnal",
+    description: "A simple place to browse, read, and save Nuer hymns for worship.",
+  },
+  contactPage: {
+    title: "Contact us",
+    description: "For questions or feedback about the hymnal, please use the details below.",
+    email: "",
+    phone: "",
+    website: "",
+    address: "",
+  },
   publicText: {},
 };
 
@@ -66,6 +78,8 @@ export function withConfigDefaults(value = {}) {
     featureToggles: { ...defaultAppConfig.featureToggles, ...(value.featureToggles || {}) },
     homepage: { ...defaultAppConfig.homepage, ...(value.homepage || {}) },
     welcomePage: { ...defaultAppConfig.welcomePage, ...(value.welcomePage || {}) },
+    aboutPage: { ...defaultAppConfig.aboutPage, ...(value.aboutPage || {}) },
+    contactPage: { ...defaultAppConfig.contactPage, ...(value.contactPage || {}) },
     publicText: { ...defaultAppConfig.publicText, ...(value.publicText || {}) },
   };
 }
