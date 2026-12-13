@@ -6,6 +6,7 @@
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
     "seed": "node src/scripts/seed.js",
+    "export:android-hymns": "node src/scripts/export-android-hymns.js",
     "bootstrap-admin": "node src/scripts/bootstrap-admin.js",
     "test": "node --test"
   },
