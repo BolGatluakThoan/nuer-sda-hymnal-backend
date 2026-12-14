@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { optionalAdmin, requireAdmin, requireRole } from "../src/middleware/auth.js";
+import { getSessionToken, optionalAdmin, requireAdmin, requireRole } from "../src/middleware/auth.js";
 
 function responseStub() {
   return {
@@ -29,6 +29,15 @@ test("requireAdmin still rejects an absent session", async () => {
 
   assert.equal(continued, false);
   assert.equal(res.statusCode, 401);
+});
+
+test("getSessionToken accepts an Authorization bearer token when cookies are unavailable", () => {
+  const req = {
+    cookies: {},
+    headers: { authorization: "Bearer android-session-token" },
+  };
+
+  assert.equal(getSessionToken(req), "android-session-token");
 });
 
 test("requireRole allows only a matching active request role", () => {

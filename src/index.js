@@ -22,6 +22,7 @@ if (process.env.SESSION_SECRET.length < 32) throw new Error("SESSION_SECRET must
 const app = express();
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
+const allowedClientOrigins = new Set([process.env.CLIENT_ORIGIN, "https://localhost"]);
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
@@ -37,7 +38,17 @@ app.use(helmet({
     },
   },
 }));
-app.use(cors({ origin: process.env.CLIENT_ORIGIN, credentials: true }));
+app.use(cors({
+  origin(origin, callback) {
+    callback(null, !origin || allowedClientOrigins.has(origin));
+  },
+  credentials: true,
+  allowedHeaders: ["Content-Type", "Authorization"],
+}));
+app.use("/api", (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
 app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 app.use("/api/admin/auth/login", rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-7", legacyHeaders: false }));

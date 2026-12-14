@@ -16,8 +16,16 @@ async function resolveAdmin(token) {
   return user?.isActive ? user : null;
 }
 
+export function getSessionToken(req, cookieNameOverride = cookieName) {
+  const authorization = req.headers?.authorization || "";
+  if (typeof authorization === "string" && authorization.toLowerCase().startsWith("bearer ")) {
+    return authorization.slice(7).trim();
+  }
+  return req.cookies?.[cookieNameOverride];
+}
+
 export async function requireAdmin(req, res, next) {
-  const token = req.cookies[cookieName];
+  const token = getSessionToken(req);
   if (!token) return res.status(401).json({ error: "Authentication required." });
   try {
     const user = await resolveAdmin(token);
@@ -31,7 +39,7 @@ export async function requireAdmin(req, res, next) {
 
 export async function optionalAdmin(req, res, next) {
   try {
-    req.admin = await resolveAdmin(req.cookies[cookieName]);
+    req.admin = await resolveAdmin(getSessionToken(req));
     return next();
   } catch (error) {
     return next(error);
