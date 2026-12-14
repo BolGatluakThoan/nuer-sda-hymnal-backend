@@ -31,7 +31,7 @@ router.post("/login", validateBody(loginSchema), asyncRoute(async (req, res) => 
   await user.save();
   const token = jwt.sign({ sub: user._id.toString() }, process.env.SESSION_SECRET, { expiresIn: "7d" });
   res.cookie(sessionCookie.name, token, sessionCookie.options);
-  return res.json({ user: publicAdmin(user) });
+  return res.json({ user: publicAdmin(user), token });
 }));
 
 router.post("/logout", (req, res) => {
