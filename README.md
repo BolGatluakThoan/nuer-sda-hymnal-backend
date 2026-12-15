@@ -9,7 +9,7 @@ Express and MongoDB API for the Nuer SDA Hymnal. This repository contains the ba
 3. Ensure MongoDB Atlas allows connections from the Render service's outbound IP addresses. Do not expose the database to all IP addresses.
 4. Wait for `/api/health` to pass, then check `https://<service>.onrender.com/api/health`.
 
-The blueprint sets `CLIENT_ORIGIN` to `https://localhost` for the Capacitor Android WebView origin. If another browser-based client is deployed, set this variable to that client's exact origin.
+The backend always allows the Capacitor Android WebView origin, `https://localhost`. Set `CLIENT_ORIGIN` to a comma-separated list of any additional exact browser origins, such as `https://bolgatluakthoan.github.io`.
 
 The free Render plan may suspend after inactivity. The first request after a pause can take longer.
 

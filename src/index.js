@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { errorHandler, notFound } from "./middleware/errors.js";
 import apiRouter from "./routes/index.js";
 import { recoverUncommittedHymnChanges } from "./utils/hymnSync.js";
+import { parseClientOrigins } from "./utils/clientOrigins.js";
 
 const serverDir = path.dirname(fileURLToPath(import.meta.url));
 const required = ["MONGODB_URI", "SESSION_SECRET", "CLIENT_ORIGIN"];
@@ -22,7 +23,10 @@ if (process.env.SESSION_SECRET.length < 32) throw new Error("SESSION_SECRET must
 const app = express();
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
-const allowedClientOrigins = new Set([process.env.CLIENT_ORIGIN, "https://localhost"]);
+const allowedClientOrigins = new Set([
+  ...parseClientOrigins(process.env.CLIENT_ORIGIN),
+  "https://localhost",
+]);
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
