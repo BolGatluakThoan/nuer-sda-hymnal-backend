@@ -10,7 +10,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: CLIENT_ORIGIN
-        value: https://localhost
+        value: https://localhost,https://bolgatluakthoan.github.io
       - key: MONGODB_URI
         sync: false
       - key: SESSION_SECRET
