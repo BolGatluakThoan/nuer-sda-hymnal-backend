@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createHymnRenumberPlan } from "../src/utils/hymnNumbering.js";
+import { createHymnInsertionPlan, createHymnRenumberPlan } from "../src/utils/hymnNumbering.js";
 
 const updatedAt = new Date("2026-01-01T00:00:00Z");
 
@@ -64,4 +64,30 @@ test("does not update hymns already numbered active-first and archived-last", ()
     rollbackEntries: [],
     renumberedCount: 0,
   });
+});
+
+test("inserting an active hymn shifts later active and archived hymns", () => {
+  const hymns = [
+    { _id: "active-1", songNumber: 1, isArchived: false },
+    { _id: "active-2", songNumber: 2, isArchived: false },
+    { _id: "archived-3", songNumber: 3, isArchived: true },
+  ];
+  const plan = createHymnInsertionPlan(hymns, "new-hymn", 1, "admin-1", updatedAt);
+
+  applyOperations(hymns, plan.stagingOperations);
+  hymns.push({ _id: "new-hymn", songNumber: plan.insertedNumber, isArchived: false });
+  applyOperations(hymns, plan.activeOperations);
+
+  assert.deepEqual(
+    hymns.sort((left, right) => left.songNumber - right.songNumber).map(({ _id, songNumber }) => [_id, songNumber]),
+    [["new-hymn", 1], ["active-1", 2], ["active-2", 3], ["archived-3", 4]],
+  );
+  assert.equal(plan.rollbackEntries.length, 3);
+});
+
+test("insertion positions cannot skip beyond the active catalog", () => {
+  assert.throws(
+    () => createHymnInsertionPlan([{ _id: "active-1", songNumber: 1, isArchived: false }], "new-hymn", 3, "admin-1", updatedAt),
+    /between 1 and 2/,
+  );
 });

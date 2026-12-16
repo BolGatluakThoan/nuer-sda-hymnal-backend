@@ -14,7 +14,7 @@ import { asyncRoute } from "../middleware/errors.js";
 import { validateBody } from "../middleware/validate.js";
 import { adminCreateSchema, announcementSchema, auditLogDeleteSchema, bannerSchema, hymnSchema } from "../schemas.js";
 import { writeAudit } from "../utils/audit.js";
-import { createHymnRenumberPlan } from "../utils/hymnNumbering.js";
+import { createHymnInsertionPlan, createHymnRenumberPlan } from "../utils/hymnNumbering.js";
 import { deleteManagedCloudinaryImage } from "../utils/cloudinary.js";
 import { withHymnChangeCommit } from "../utils/hymnSync.js";
 
@@ -162,6 +162,65 @@ router.post("/hymns/renumber", content, asyncRoute(async (req, res) => {
       });
     });
     res.json({ renumberedCount: plan.renumberedCount });
+  });
+}));
+
+router.post("/hymns/insert", content, validateBody(hymnSchema), asyncRoute(async (req, res) => {
+  await withHymnNumberingLock(async () => {
+    const data = req.body;
+    const hymns = await Hymn.find().sort({ songNumber: 1 }).select("_id songNumber isArchived").lean();
+    const activeCount = hymns.filter((hymn) => !hymn.isArchived).length;
+    if (data.songNumber > activeCount + 1) {
+      return res.status(400).json({ error: `Choose a position from 1 to ${activeCount + 1}.` });
+    }
+    const hymnId = new mongoose.Types.ObjectId();
+    const plan = createHymnInsertionPlan(hymns, hymnId, data.songNumber, req.admin._id, new Date());
+    const result = await withHymnChangeCommit(async (stageChanges) => {
+      await stageChanges([...plan.rollbackEntries.map((entry) => entry._id), hymnId]);
+      try {
+        if (plan.stagingOperations.length) {
+          await Hymn.bulkWrite(plan.stagingOperations, { ordered: true });
+        }
+        await Hymn.create({
+          ...data,
+          _id: hymnId,
+          isArchived: false,
+          metadata: { updatedBy: req.admin._id },
+        });
+        if (plan.activeOperations.length) {
+          await Hymn.bulkWrite(plan.activeOperations, { ordered: true });
+        }
+      } catch (insertionError) {
+        try {
+          await Hymn.deleteOne({ _id: hymnId });
+          if (plan.rollbackEntries.length) await restoreHymnNumbers(plan);
+        } catch (rollbackError) {
+          const error = new Error("Hymn insertion failed and automatic rollback could not restore the original numbers.");
+          error.cause = insertionError;
+          error.rollbackError = rollbackError;
+          throw error;
+        }
+        throw insertionError;
+      }
+
+      const hymn = await Hymn.findById(hymnId).lean();
+      await writeAudit(req, {
+        action: "create",
+        resourceType: "hymn",
+        resourceId: hymn.songNumber,
+        description: `Added hymn #${hymn.songNumber}: ${hymn.title}`,
+        after: hymn,
+      });
+      return {
+        hymn,
+        totalHymns: hymns.length + 1,
+        activeHymns: activeCount + 1,
+      };
+    });
+    res.status(201).json({
+      ...result,
+      created: true,
+    });
   });
 }));
 
