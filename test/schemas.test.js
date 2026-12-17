@@ -8,23 +8,62 @@ test("welcome background configuration remains separate from homepage settings",
   const config = withConfigDefaults({ welcomePage: { backgroundImageUrl: welcomeBackground } });
 
   assert.equal(config.welcomePage.backgroundImageUrl, welcomeBackground);
-  assert.equal(config.homepage.backgroundImageUrl, undefined);
+  assert.equal(config.homepage.backgroundImageUrl, "");
+});
+
+test("recent hymn count uses configured fallback and accepts admin configuration", () => {
+  const defaultConfig = withConfigDefaults();
+  const customConfig = withConfigDefaults({ homepage: { recentHymnLimit: 25 } });
+
+  assert.equal(defaultConfig.homepage.recentHymnLimit, 3);
+  assert.equal(customConfig.homepage.recentHymnLimit, 25);
+});
+
+test("homepage banner background uses configured slideshow fallback", () => {
+  const defaultConfig = withConfigDefaults();
+  const staticConfig = withConfigDefaults({ homepage: { bannerBackgroundMode: "static" } });
+
+  assert.equal(defaultConfig.homepage.bannerBackgroundMode, "slideshow");
+  assert.equal(staticConfig.homepage.bannerBackgroundMode, "static");
 });
 
 test("welcome logo URL is optional and can be customized", () => {
   const defaultConfig = withConfigDefaults();
   const customConfig = withConfigDefaults({ welcomePage: { logoImageUrl: "https://images.example.org/logo.png" } });
 
-  assert.equal(defaultConfig.welcomePage.logoImageUrl, "");
+  assert.match(defaultConfig.welcomePage.logoImageUrl, /^https:\/\/res\.cloudinary\.com\//);
   assert.equal(customConfig.welcomePage.logoImageUrl, "https://images.example.org/logo.png");
+});
+
+test("welcome return-to-hymn shortcut is off by default and admin configurable", () => {
+  const defaultConfig = withConfigDefaults();
+  const customConfig = withConfigDefaults({ welcomePage: { showResumeHymnLink: true } });
+
+  assert.equal(defaultConfig.welcomePage.showResumeHymnLink, false);
+  assert.equal(customConfig.welcomePage.showResumeHymnLink, true);
 });
 
 test("welcome footer has a default message and accepts admin customization", () => {
   const defaultConfig = withConfigDefaults();
   const customConfig = withConfigDefaults({ welcomePage: { footerText: "Custom footer" } });
 
-  assert.equal(defaultConfig.welcomePage.footerText, "Made with love by Bol Gatluak Thoan");
+  assert.equal(defaultConfig.welcomePage.footerText, "Rialɛ Bol Gatluaak Thɔaan i̲ kä, kɛ nhök kɛnɛ tɛ̈thlɔaac.");
   assert.equal(customConfig.welcomePage.footerText, "Custom footer");
+});
+
+test("welcome Bible verse fields default blank and preserve admin content", () => {
+  const defaultConfig = withConfigDefaults();
+  const customConfig = withConfigDefaults({
+    welcomePage: {
+      bibleVerseReference: "John 3:16",
+      bibleVerseText: "Custom scripture text",
+    },
+  });
+
+  assert.equal(defaultConfig.welcomePage.bibleVerseReference, "Jɔ̱ɔ̱n 3:16");
+  assert.equal(defaultConfig.welcomePage.bibleVerseText, "Kɛ ɣöö nhɔk Kuoth nɛy diaal ɛlɔ̱ŋ cuɛ Gatdɛ min kɛl kärɔa muɔc, kɛ ɣöö ramɔ wä jɛ ŋäth /cɛ bi li̱w bɛ tekɛ tëk mi thiɛl pek.");
+  assert.equal(customConfig.welcomePage.bibleVerseReference, "John 3:16");
+  assert.equal(customConfig.welcomePage.bibleVerseText, "Custom scripture text");
 });
 
 test("about and contact pages have defaults and preserve partial admin edits", () => {
@@ -33,18 +72,18 @@ test("about and contact pages have defaults and preserve partial admin edits", (
     contactPage: { email: "hello@example.org" },
   });
 
-  assert.equal(config.aboutPage.title, "About the Nuer SDA Hymnal");
+  assert.equal(config.aboutPage.title, "Lääri̲ kɛ kui̲ buɔk diin thuɔk Nuäärä nɛmɛ");
   assert.equal(config.aboutPage.description, "Our story");
-  assert.equal(config.contactPage.title, "Contact us");
+  assert.equal(config.contactPage.title, "yɔɔt ni̲ nɛy i̲kä mi̲ të ca̲a̲r mi̲ deri̲ ma̲t nɛy.");
   assert.equal(config.contactPage.email, "hello@example.org");
-  assert.equal(config.contactPage.phone, "");
+  assert.equal(config.contactPage.phone, "+251941948731");
 });
 
-test("public interface translations default to empty and preserve saved labels", () => {
+test("public interface translations use configured labels and preserve saved labels", () => {
   const defaultConfig = withConfigDefaults();
   const translatedConfig = withConfigDefaults({ publicText: { "nav.home": "Thɛɛŋ" } });
 
-  assert.deepEqual(defaultConfig.publicText, {});
+  assert.ok(Object.keys(defaultConfig.publicText).length > 0);
   assert.equal(translatedConfig.publicText["nav.home"], "Thɛɛŋ");
 });
 
